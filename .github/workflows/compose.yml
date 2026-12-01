@@ -153,15 +153,23 @@ jobs:
           export CRUCIBLE_API_KEY
           python3 ../scripts/smoke.py
           docker compose down
-      - name: Upgrade, and record the store on those files as in the upgrade guide
+      - name: Record the store with API 4.1.1 and upgrade, as in the upgrade guide
+        env:
+          CRUCIBLE_API_URL: http://localhost:8080/api/v4
         run: |
           cp -a ../old/compose/secrets ../old/compose/.env .
+          export CRUCIBLE_API_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-api:4.1.1@sha256:57f0d84dfdf35a4a6aa10797fcb654ef49d82e81101c996bc5b46413cd8ef2e2
           docker compose up -d --wait
           if docker compose exec -T api python -m app.cli storage stores; then echo "files without a store were not reported"; exit 1; fi
           docker compose exec -T api python -m app.cli files assign-store --store local
           docker compose exec -T api python -m app.cli files assign-store --store local --commit
           docker compose exec -T api python -m app.cli storage stores
+          unset CRUCIBLE_API_IMAGE
+          docker compose up -d --wait
           docker compose exec -T api python -m app.cli storage check
+          CRUCIBLE_API_KEY=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['api_key'])" "$RUNNER_TEMP/admin.json")
+          export CRUCIBLE_API_KEY
+          python3 ../scripts/smoke.py
       - name: Service logs
         if: failure()
         run: docker compose logs --no-color

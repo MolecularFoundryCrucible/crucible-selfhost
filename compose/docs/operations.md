@@ -77,19 +77,24 @@ docker compose up -d --wait
 
 The `migrate` step applies pending database migrations before the new API starts. If a migration fails, the database remains at the last completed migration, the API does not start, and `docker compose logs migrate` reports the cause; fix it and run the same command again, or restore the backup.
 
-After each upgrade, compare `.env` with `.env.example` for new settings. An installation created before 4.0.0 requires additional steps: see [Upgrading from 3.3.1 to 4.0.0](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/docs/upgrading/3.3-to-4.0.md#docker-compose).
+After each upgrade, compare `.env` with `.env.example` for new settings. Each API release lists what an operator must do under Upgrade notes in crucible-api's [CHANGELOG.md](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/CHANGELOG.md). An installation that last ran API 4.0 records the store on its files first ([below](#recording-the-store-on-existing-files)). An installation created before 4.0.0 requires additional steps: see [Upgrading from 3.3.1 to 4.0.0](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/docs/upgrading/3.3-to-4.0.md#docker-compose).
 
 ### Recording the store on existing files
 
-API 4.1.0 and later record on every file the store that holds it; the bundle names its store `local`. Files stored before the upgrade have none and answer `503` `store_unavailable` until it is recorded. After `docker compose up -d --wait` with the new release, run:
+API 4.1 records on every file the store that holds it, and the migrations of API 4.2 stop while a file has none. The bundle names its store `local`. An installation that last ran API 4.0 records it with API 4.1.1 before it upgrades further: after `git pull`, instead of `docker compose up -d --wait`, run:
 
 ```bash
+export CRUCIBLE_API_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-api:4.1.1@sha256:57f0d84dfdf35a4a6aa10797fcb654ef49d82e81101c996bc5b46413cd8ef2e2
+docker compose up -d --wait
 docker compose exec api python -m app.cli files assign-store --store local
 docker compose exec api python -m app.cli files assign-store --store local --commit
 docker compose exec api python -m app.cli storage stores
+unset CRUCIBLE_API_IMAGE
+docker compose pull
+docker compose up -d --wait
 ```
 
-The first command counts the files without a store, the second records `local` on them, and `storage stores` then lists every file under `local` and exits 0. An installation on Google Cloud Storage first moves its settings from `CRUCIBLE_STORAGE_BACKEND=gcs` to `compose.override.yaml` ([File storage](storage.md#google-cloud-storage)). Background: crucible-api's [Moving from the single-store settings](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/docs/uploads.md#moving-from-the-single-store-settings).
+The first `assign-store` counts the files without a store, the second records `local` on them, and `storage stores` then lists every file under `local` and exits 0; the last two commands move on to the current release. An installation on Google Cloud Storage first moves its settings from `CRUCIBLE_STORAGE_BACKEND=gcs` to `compose.override.yaml` ([File storage](storage.md#google-cloud-storage)). Background: crucible-api's [Moving from the single-store settings](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.1.1/docs/uploads.md#moving-from-the-single-store-settings).
 
 ### The API at /api/v4
 
