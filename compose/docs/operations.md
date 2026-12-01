@@ -96,6 +96,15 @@ docker compose up -d --wait
 
 The first `assign-store` counts the files without a store, the second records `local` on them, and `storage stores` then lists every file under `local` and exits 0; the last two commands move on to the current release. An installation on Google Cloud Storage first moves its settings from `CRUCIBLE_STORAGE_BACKEND=gcs` to `compose.override.yaml` ([File storage](storage.md#google-cloud-storage)). Background: crucible-api's [Moving from the single-store settings](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.1.1/docs/uploads.md#moving-from-the-single-store-settings).
 
+With API 4.2.0, an installation that skips this step stops in `migrate` with `Rows without a store`, after a migration that API 4.1.1 does not know, so 4.1.1 no longer starts on that database. Restore the backup taken before the upgrade into a new database (the stored files are unchanged), then run the commands above:
+
+```bash
+docker compose stop api storage-cleanup auth-cleanup
+docker compose exec -T db dropdb --username postgres --force crucible
+docker compose exec -T db createdb --username postgres --owner crucible crucible
+age --decrypt --identity ~/crucible-backup-key.txt ~/crucible-backups/before-upgrade.dump.age | docker compose exec -T db pg_restore --username postgres --dbname crucible --exit-on-error
+```
+
 ### The API at /api/v4
 
 The bundle serves the API at `/api/v4`; earlier versions served it at `/api/v3`, which now answers 308 to the same path under `/api/v4`, so existing clients keep working. An installation set up at `/api/v3` needs three changes after upgrading:
