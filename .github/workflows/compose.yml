@@ -117,6 +117,82 @@ jobs:
           docker compose down -v
           rm -f "$RUNNER_TEMP/admin.json"
 
+  compose-ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: compose
+    env:
+      CRUCIBLE_API_URL: http://localhost:8080/api/v4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the bundle as in the quick start
+        run: |
+          mkdir -p secrets && chmod 700 secrets
+          for name in POSTGRES_PASSWORD PGDB_PW CRUCIBLE_SECRET_KEY CRUCIBLE_AUTH_PEPPER S3_SECRET_ACCESS_KEY; do
+            openssl rand -hex 32 > "secrets/$name"
+          done
+          openssl rand -hex 16 > secrets/S3_ACCESS_KEY_ID
+          chmod 644 secrets/*
+          cp .env.example .env
+          docker compose up -d --wait
+          docker compose run --rm -T api python -m app.cli admin create --no-input --first-name Smoke --last-name Admin > "$RUNNER_TEMP/admin.json"
+          echo "CRUCIBLE_API_KEY=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['api_key'])" "$RUNNER_TEMP/admin.json")" >> "$GITHUB_ENV"
+      - name: Add ingestion as in the ingestion guide
+        run: |
+          for name in RABBITMQ_API_PASSWORD RABBITMQ_WORKER_PASSWORD INGESTION_WORKER_S3_SECRET_ACCESS_KEY; do
+            openssl rand -hex 32 > "secrets/$name"
+          done
+          openssl rand -hex 16 > secrets/INGESTION_WORKER_S3_ACCESS_KEY_ID
+          curl -fsS -X POST -H "Authorization: Bearer $CRUCIBLE_API_KEY" -H 'Content-Type: application/json' \
+            -d '{"username": "ingestion-worker"}' "$CRUCIBLE_API_URL/service_accounts" \
+            | python3 -c "import json, sys; sys.stdout.write(json.load(sys.stdin)['api_key'])" > secrets/INGESTION_WORKER_API_KEY
+          chmod 644 secrets/*
+          docker compose exec -T db psql --username postgres --dbname crucible --command "update \"user\" set platform_role = 'admin' where username = 'ingestion-worker'"
+          echo "COMPOSE_FILE=compose.yaml:compose.ingestion.yaml" >> .env
+          docker compose up -d --wait
+      - name: An uploaded image is ingested
+        run: python3 ../scripts/ingestion_smoke.py
+      - name: A request made while RabbitMQ is down is sent once it is back
+        run: |
+          docker compose stop rabbitmq
+          (sleep 20; docker compose up -d rabbitmq) &
+          python3 ../scripts/ingestion_smoke.py --deferred
+          wait
+      - name: The worker's storage key only reads the upload bucket, and RabbitMQ and the worker hold no capabilities
+        run: |
+          worker_rclone() {
+            docker compose run --rm -T --no-deps --entrypoint rclone \
+              -e RCLONE_CONFIG_STORE_ACCESS_KEY_ID="$(cat secrets/INGESTION_WORKER_S3_ACCESS_KEY_ID)" \
+              -e RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY="$(cat secrets/INGESTION_WORKER_S3_SECRET_ACCESS_KEY)" files-backup "$@"
+          }
+          worker_rclone lsf -R store:crucible-files | grep -q .
+          if echo x | worker_rclone rcat --s3-no-check-bucket store:crucible-files/worker-write-test; then echo "the worker's key can write"; exit 1; fi
+          if worker_rclone lsf store:crucible-records; then echo "the worker's key can read the records"; exit 1; fi
+          for service in rabbitmq ingestion-worker; do
+            test "$(docker compose exec -T "$service" sh -c 'grep CapEff /proc/1/status' | awk '{print $2}')" = 0000000000000000
+          done
+          test "$(docker compose exec -T rabbitmq id -u)" = 100
+          test "$(docker compose exec -T ingestion-worker id -u)" = 10001
+      - name: Removing ingestion leaves the API working
+        run: |
+          sed -i '/^COMPOSE_FILE=/d' .env
+          docker compose up -d --wait --remove-orphans
+          test -z "$(docker compose ps -aq rabbitmq ingestion-worker publish-pending 2>/dev/null)"
+          docker compose exec -T api python -c "from app.config import get_settings; assert not get_settings().ingestion.enabled"
+          python3 ../scripts/smoke.py
+      - name: Service logs
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.ingestion.yaml logs --no-color
+      - name: Remove
+        if: always()
+        run: |
+          docker compose -f compose.yaml -f compose.ingestion.yaml down -v --remove-orphans
+          rm -f "$RUNNER_TEMP/admin.json"
+
   compose-upgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 25

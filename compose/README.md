@@ -2,7 +2,7 @@
 
 This bundle runs Crucible on a single host: the API, PostgreSQL (with pgvector), SeaweedFS for file storage, and Caddy as the reverse proxy. It is intended for small deployments, such as one lab with a few workstations.
 
-The quick start gives a server that answers on the local host only, with password sign-in, API keys and the nano-crucible Python client. Everything else is optional and described on its own page under [Further configuration](#further-configuration). The printing, ingestion and proposal integrations are not part of the bundle.
+The quick start gives a server that answers on the local host only, with password sign-in, API keys and the nano-crucible Python client. Everything else is optional and described on its own page under [Further configuration](#further-configuration), including ingestion. The printing and proposal integrations are not part of the bundle.
 
 ## Requirements
 
@@ -83,6 +83,7 @@ ssh -L 8080:localhost:8080 you@server
 | [Network access and HTTPS](docs/network.md) | Public address, certificates, host firewall, institutional and custom reverse proxies |
 | [Sign-in methods](docs/sign_in.md) | Passwords, self-registration, ORCID and other OpenID Connect providers |
 | [Crucible Hub](docs/hub.md) | The web interface, on the same host or a separate one |
+| [Ingestion](docs/ingestion.md) | RabbitMQ and an ingestion worker that reads uploaded files and records their metadata |
 | [File storage](docs/storage.md) | Data directory, file versions, external S3-compatible storage, several stores, Google Cloud Storage |
 | [Operations](docs/operations.md) | Secrets, backups, restore, upgrades, cleanup jobs, removal |
 | [Troubleshooting](docs/troubleshooting.md) | Common errors and their causes |
