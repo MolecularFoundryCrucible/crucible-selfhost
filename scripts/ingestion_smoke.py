@@ -42,9 +42,8 @@ def main() -> int:
             status, changed = request(base, "PATCH", f"/service_accounts/{username}", session, {"platform_role": "admin"}, {"Crucible-Privilege-Mode": "elevated"})
             expect(f"a signed-in administrator makes {username} an administrator", status == 200 and field(changed, "platform_role") == "admin", changed)
             return 0
-        if not deferred:
-            status, ingestors = request(base, "GET", "/ingestors")
-            expect("the worker offers its ingestors", status == 200 and "ImageIngestor" in ingestors, ingestors)
+        status, ingestors = request(base, "GET", "/ingestors")
+        expect("the worker's deployment offers its ingestors", status == 200 and "ImageIngestor" in ingestors, ingestors)
         suffix = uuid4().hex[:8]
         status, me = request(base, "GET", "/account/profile", key)
         status, project = request(base, "POST", "/projects", key, {"project_id": f"ingest-{suffix}", "organization": "Ingestion test", "project_lead": field(me, "username")})
@@ -55,7 +54,7 @@ def main() -> int:
         file = upload(base, key, dataset_mfid, png(), "upload an image", f"/datasets/{dataset_mfid}/upload/multipart/initiate", {"filename": "pattern.png"})
         status, requested = request(base, "POST", f"/files/{field(file, 'mfid')}/ingest?status=requested&ingestion_class=ImageIngestor", key)
         codes = [field(warning, "code") for warning in field(requested, "warnings")] if status == 200 else None
-        # Without RabbitMQ the worker stops too, so no live worker offers the ingestor either.
+        # Without RabbitMQ the worker stops too, so its deployment still declares the ingestor but none runs.
         expected = ["no_live_worker", "queue_deferred"] if deferred else []
         expect(f"request ingestion (warnings {expected})", status == 200 and sorted(codes) == expected, requested)
         for _ in range(60 if deferred else 40):

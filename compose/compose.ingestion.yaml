@@ -108,6 +108,8 @@ services:
       S3_SECRET_ACCESS_KEY_FILE: /run/secrets/INGESTION_WORKER_S3_SECRET_ACCESS_KEY
       # Files are downloaded here while they are read: on disk, not in memory.
       WORK_DIR: /work
+      # The API keeps listing the ingestors a deployment declares while its worker is stopped.
+      WORKER_DEPLOYMENT: ${CRUCIBLE_INGESTION_DEPLOYMENT:-${COMPOSE_PROJECT_NAME}-ingestion-worker}
     volumes:
       - ingestion-work:/work
     secrets:

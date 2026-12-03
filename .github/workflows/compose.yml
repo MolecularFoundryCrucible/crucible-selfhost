@@ -185,6 +185,9 @@ jobs:
           sed -i '/^COMPOSE_FILE=/d' .env
           docker compose up -d --wait --remove-orphans
           test -z "$(docker compose ps -aq rabbitmq ingestion-worker publish-pending 2>/dev/null)"
+          docker compose exec -T api python -m app.cli workers list | grep crucible-ingestion-worker
+          docker compose exec -T api python -m app.cli workers forget crucible-ingestion-worker --commit
+          if docker compose exec -T api python -m app.cli workers list | grep crucible-ingestion-worker; then echo "the deployment was not forgotten"; exit 1; fi
           docker compose exec -T api python -c "from app.config import get_settings; assert not get_settings().ingestion.enabled"
           python3 ../scripts/smoke.py
       - name: Service logs
