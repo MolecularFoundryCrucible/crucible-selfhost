@@ -32,20 +32,15 @@ The two RabbitMQ passwords are for the API and the worker. With the bundled stor
 
 ## 2. Create the worker's account
 
-The worker signs in to the API as a service account with the administrator role. With the first administrator's API key (installation step 4):
+The worker signs in to the API as a service account with the administrator role. Only an administrator signed in through a browser may give that role, not an API key, so use the nano-crucible command line (4.0 or later, set up as in installation step 5) signed in as the first administrator, with the password set through the link from installation step 4:
 
 ```bash
-curl -sS -X POST -H "Authorization: Bearer $ADMIN_KEY" -H 'Content-Type: application/json' \
-  -d '{"username": "ingestion-worker"}' http://localhost:8080/api/v4/service_accounts
+crucible login                                  # over SSH, with the port forwarded: crucible login --paste
+crucible sa create --username ingestion-worker
+crucible sa set-role <the MFID it printed> admin
 ```
 
-The response contains `api_key`, shown only once. Write it to `secrets/INGESTION_WORKER_API_KEY`, then run `chmod 644 secrets/INGESTION_WORKER_API_KEY`.
-
-Then give the account the administrator role. API 4.2.0 accepts that change only from a Hub session, so without the Hub, set it in the database:
-
-```bash
-docker compose exec db psql -U postgres -d crucible -c "update \"user\" set platform_role = 'admin' where username = 'ingestion-worker'"
-```
+`crucible sa create` prints the account's API key once. Write it to `secrets/INGESTION_WORKER_API_KEY`, then run `chmod 644 secrets/INGESTION_WORKER_API_KEY`.
 
 ## 3. Start it
 

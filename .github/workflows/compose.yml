@@ -151,7 +151,8 @@ jobs:
             -d '{"username": "ingestion-worker"}' "$CRUCIBLE_API_URL/service_accounts" \
             | python3 -c "import json, sys; sys.stdout.write(json.load(sys.stdin)['api_key'])" > secrets/INGESTION_WORKER_API_KEY
           chmod 644 secrets/*
-          docker compose exec -T db psql --username postgres --dbname crucible --command "update \"user\" set platform_role = 'admin' where username = 'ingestion-worker'"
+          CRUCIBLE_PASSWORD_LINK=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['password_link'])" "$RUNNER_TEMP/admin.json") \
+            python3 ../scripts/ingestion_smoke.py --make-admin ingestion-worker
           echo "COMPOSE_FILE=compose.yaml:compose.ingestion.yaml" >> .env
           docker compose up -d --wait
       - name: An uploaded image is ingested

@@ -1,6 +1,10 @@
 """Ingests a small PNG through the bundle's ingestion worker and waits for the result.
 
-Usage: ingestion_smoke.py [--deferred]. Reads CRUCIBLE_API_URL and CRUCIBLE_API_KEY like smoke.py.
+Usage: ingestion_smoke.py [--deferred | --make-admin USERNAME]. Reads CRUCIBLE_API_URL and
+CRUCIBLE_API_KEY like smoke.py.
+With --make-admin, it instead gives a service account the administrator role as the ingestion
+guide does with nano-crucible: a browser sign-in (CRUCIBLE_PASSWORD_LINK sets the password), since
+an API key may not make an administrator.
 With --deferred, RabbitMQ is expected to be down when the request is made: the request must be
 accepted with a queue_deferred warning, and publish-pending must send it once RabbitMQ is started again.
 """
@@ -13,7 +17,7 @@ import time
 import zlib
 from uuid import uuid4
 
-from smoke import StepFailed, expect, field, request, upload
+from smoke import StepFailed, expect, field, request, sign_in_with_a_password, upload
 
 
 def png() -> bytes:
@@ -30,6 +34,14 @@ def main() -> int:
     base, key = os.environ["CRUCIBLE_API_URL"], os.environ["CRUCIBLE_API_KEY"]
     deferred = "--deferred" in sys.argv[1:]
     try:
+        if "--make-admin" in sys.argv[1:]:
+            username = sys.argv[sys.argv.index("--make-admin") + 1]
+            status, refused = request(base, "PATCH", f"/service_accounts/{username}", key, {"platform_role": "admin"}, {"Crucible-Privilege-Mode": "elevated"})
+            expect("an API key cannot make an administrator", status == 403, refused)
+            session = sign_in_with_a_password(base, key, os.environ["CRUCIBLE_PASSWORD_LINK"])
+            status, changed = request(base, "PATCH", f"/service_accounts/{username}", session, {"platform_role": "admin"}, {"Crucible-Privilege-Mode": "elevated"})
+            expect(f"a signed-in administrator makes {username} an administrator", status == 200 and field(changed, "platform_role") == "admin", changed)
+            return 0
         if not deferred:
             status, ingestors = request(base, "GET", "/ingestors")
             expect("the worker offers its ingestors", status == 200 and "ImageIngestor" in ingestors, ingestors)
