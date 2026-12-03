@@ -81,7 +81,7 @@ After each upgrade, compare `.env` with `.env.example` for new settings. Each AP
 
 ### Recording the store on existing files
 
-API 4.1 records on every file the store that holds it, and the migrations of API 4.2 stop while a file has none. The bundle names its store `local`. An installation that last ran API 4.0 records it with API 4.1.1 before it upgrades further: after `git pull`, instead of `docker compose up -d --wait`, run:
+API 4.1 records on every file the store that holds it, and later releases stop in `migrate` with `Rows without a store` while a file has none, before changing the database. The bundle names its store `local`. An installation that last ran API 4.0 records it with API 4.1.1 before it upgrades further: after `git pull`, instead of `docker compose up -d --wait`, run:
 
 ```bash
 export CRUCIBLE_API_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-api:4.1.1@sha256:57f0d84dfdf35a4a6aa10797fcb654ef49d82e81101c996bc5b46413cd8ef2e2
@@ -96,7 +96,7 @@ docker compose up -d --wait
 
 The first `assign-store` counts the files without a store, the second records `local` on them, and `storage stores` then lists every file under `local` and exits 0; the last two commands move on to the current release. An installation on Google Cloud Storage first moves its settings from `CRUCIBLE_STORAGE_BACKEND=gcs` to `compose.override.yaml` ([File storage](storage.md#google-cloud-storage)). Background: crucible-api's [Moving from the single-store settings](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.1.1/docs/uploads.md#moving-from-the-single-store-settings).
 
-With API 4.2.0, an installation that skips this step stops in `migrate` with `Rows without a store`, after a migration that API 4.1.1 does not know, so 4.1.1 no longer starts on that database. Restore the backup taken before the upgrade into a new database (the stored files are unchanged), then run the commands above:
+An installation that skipped this step with API 4.2.0 stopped after a migration that API 4.1.1 does not know, so 4.1.1 no longer starts on that database. Restore the backup taken before that upgrade into a new database (the stored files are unchanged), then run the commands above:
 
 ```bash
 docker compose stop api storage-cleanup auth-cleanup
