@@ -152,17 +152,12 @@ jobs:
           CRUCIBLE_API_KEY=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['api_key'])" "$RUNNER_TEMP/admin.json")
           export CRUCIBLE_API_KEY
           python3 ../scripts/smoke.py
-          docker compose exec -T db pg_dump --username postgres --dbname crucible --format custom > "$RUNNER_TEMP/before-upgrade.dump"
           docker compose down
-      - name: API 4.2.0 refuses an upgrade straight from 4.0, which the backup taken before it undoes
+      - name: The current API refuses an upgrade straight from 4.0 before changing the database
         run: |
           cp -a ../old/compose/secrets ../old/compose/.env .
           if docker compose up -d --wait; then echo "the migrations accepted files without a store"; exit 1; fi
           docker compose logs --no-color migrate | grep "Rows without a store"
-          docker compose stop api storage-cleanup auth-cleanup
-          docker compose exec -T db dropdb --username postgres --force crucible
-          docker compose exec -T db createdb --username postgres --owner crucible crucible
-          docker compose exec -T db pg_restore --username postgres --dbname crucible --exit-on-error < "$RUNNER_TEMP/before-upgrade.dump"
       - name: Record the store with API 4.1.1 and upgrade, as in the upgrade guide
         env:
           CRUCIBLE_API_URL: http://localhost:8080/api/v4
@@ -186,7 +181,7 @@ jobs:
         if: always()
         run: |
           docker compose down -v
-          rm -f "$RUNNER_TEMP/admin.json" "$RUNNER_TEMP/before-upgrade.dump"
+          rm -f "$RUNNER_TEMP/admin.json"
 
   compose-hub:
     runs-on: ubuntu-latest
@@ -201,7 +196,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: MolecularFoundryCrucible/crucible-hub
-          ref: 09b9be959a9b2420873a14d5bb0374b6d5f08bef # v1.9.0
+          ref: 5b4b9896552162b243248caa52731910614e8c47 # v1.9.1
           path: hub
           persist-credentials: false
       - name: Start the API with Hub sign-in, over HTTPS with Caddy's local CA
@@ -241,10 +236,10 @@ jobs:
           chmod 444 secrets/hub_*
           cp example.env .env
           sed -i "s#^HUB_PUBLIC_ORIGIN=.*#HUB_PUBLIC_ORIGIN=$SITE#; s#^HUB_AUTH_PUBLIC_API_URL=.*#HUB_AUTH_PUBLIC_API_URL=$SITE/api/v4#" .env
-          echo "HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.9.0@sha256:b0628c0f84915e7e11ebfb54c487b6bb53225004f81c054fd50305a84a9a54f1" >> .env
+          echo "HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.9.1@sha256:635bb89d14c748ba6302f51066e13752ac72b1fb5adf9a8dcbcc2afb096b2f44" >> .env
           docker compose pull hub hub-setup
           docker compose up -d --wait
-          test "$(docker inspect "$(docker compose ps -q hub)" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "1.9.0"
+          test "$(docker inspect "$(docker compose ps -q hub)" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "1.9.1"
       - name: The Hub answers through the front door, and sign-in through the API offers ORCID and a password
         run: |
           curl -fsS --cacert "$CA" "$SITE/hub/health" | grep -q '"sessions":"ok"'
