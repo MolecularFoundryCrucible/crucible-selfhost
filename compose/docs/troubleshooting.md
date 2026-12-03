@@ -35,6 +35,17 @@ Part of the [Docker Compose installation guide](../README.md). Commands run in `
 | `seaweedfs` is unhealthy and its log reports `permission denied` under `/data` | The directory in `CRUCIBLE_FILES_DIR` is not owned by uid 1000 (Docker creates a missing directory owned by root). Run `sudo chown -R 1000:1000` on it, then `docker compose up -d --wait` |
 | Uploads and download links fail with `503` ("Storage is temporarily unavailable") after an upgrade, and `docker compose ps` shows no `seaweedfs` | `.env` lacks `COMPOSE_PROFILES=bundled-storage` (see [Upgrading from 3.3.1 to 4.0.0](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/docs/upgrading/3.3-to-4.0.md#docker-compose)) |
 
+## Ingestion
+
+`docker compose logs rabbitmq ingestion-worker publish-pending` shows their logs.
+
+| Symptom | Cause and fix |
+|---|---|
+| Requests stay `requested` with the warning `no_live_worker` | The worker is not running. `docker compose ps -a ingestion-worker` shows its state and its log the reason, often a `secrets/INGESTION_WORKER_API_KEY` that no longer matches the service account's key |
+| The worker or `publish-pending` log `ACCESS_REFUSED` | A RabbitMQ password file changed after the services started. Run `docker compose up -d --force-recreate --wait`, which reloads every password |
+| Requests end as `file not found` | The worker's storage key cannot read the upload bucket. With an external store, check that key with the store's administrator |
+| Requests end as `failed` | The ingestor raised an error on the file; the worker's log shows it. A file that takes longer than the time limit is offered again instead: raise `CRUCIBLE_INGESTION_TIMEOUT_MINUTES` ([Ingestion](ingestion.md#settings)) |
+
 ## Hub
 
 | Symptom | Cause and fix |

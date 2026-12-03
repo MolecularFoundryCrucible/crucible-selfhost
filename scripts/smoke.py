@@ -191,10 +191,10 @@ def browser():
     return visit
 
 
-def sign_in_with_a_password(base: str, key: str, link: str) -> None:
+def sign_in_with_a_password(base: str, key: str, link: str) -> str:
     """Set the administrator's password through the one-time link, then sign in the way the
     nano-crucible command line does: PKCE, a loopback address, the password form, the confirmation
-    page, and the code exchanged for a session."""
+    page, and the code exchanged for a session. Returns the session's access token."""
     base = base.rstrip("/")
     password = "smoke test " + secrets.token_urlsafe(12)
     status, profile = request(base, "GET", "/account/profile", key)
@@ -240,6 +240,7 @@ def sign_in_with_a_password(base: str, key: str, link: str) -> None:
     expect("sign in: the session is the administrator's", status == 200 and field(signed_in, "username") == username, signed_in)
     status, raw, _ = fetch("POST", f"{base}/oauth/token", token_form, {"Content-Type": "application/x-www-form-urlencoded"})
     expect("sign in: the code works once", status == 400, status)
+    return tokens["access_token"]
 
 
 def main() -> int:
