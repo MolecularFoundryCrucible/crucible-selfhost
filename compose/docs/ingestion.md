@@ -12,7 +12,7 @@ Ingestion reads an uploaded file and records what it finds on the file's dataset
 
 | | |
 |---|---|
-| Worker | `crucible-worker-ingestion` 0.7.0, with crucible-ingestion 0.3.6 |
+| Worker | `crucible-worker-ingestion` 0.8.0, with crucible-ingestion 0.3.7 |
 | Message queue | RabbitMQ 4.4 |
 | Memory | About 300 MB more, plus what the largest files need while they are read |
 
@@ -56,7 +56,7 @@ Then run `docker compose up -d --wait`. `curl http://localhost:8080/api/v4/inges
 
 Ingestion is requested for a file that is already uploaded, with nano-crucible or `POST /api/v4/files/{file_id}/ingest?status=requested`, optionally with `ingestion_class` set to one of the listed ingestors; without it, the worker picks one from the file. `GET /api/v4/ingestion_requests/{id}` shows the progress: `requested`, `started`, then `complete`, `not supported`, `file not found` or `failed`.
 
-Requests of every size share one queue and run one at a time. A file is downloaded to the worker's container while it is read, so the host needs free disk space for the largest file.
+Requests of every size share one queue and run one at a time. A file is downloaded to the worker's volume while it is read, so the host needs free disk space for the largest file.
 
 ## Settings
 
@@ -89,6 +89,6 @@ docker compose exec rabbitmq rabbitmqctl enable_feature_flag all
 
 1. In `.env`, remove `compose.ingestion.yaml` from `COMPOSE_FILE`.
 2. Run `docker compose up -d --wait --remove-orphans`; the API then refuses new ingestion requests.
-3. Delete the queue's data with `docker volume rm crucible_rabbitmq-data crucible_rabbitmq-topology`.
+3. Delete the queue's data with `docker volume rm crucible_rabbitmq-data crucible_rabbitmq-topology crucible_ingestion-work`.
 
 Requests still waiting in the queue are not processed.

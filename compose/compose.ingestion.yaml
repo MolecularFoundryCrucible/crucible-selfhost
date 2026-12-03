@@ -87,9 +87,10 @@ services:
 
   # Takes every size of file from one queue, one at a time.
   ingestion-worker:
-    image: ${CRUCIBLE_INGESTION_WORKER_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-worker-ingestion:0.7.0@sha256:92fed2232c4f7cbc70745bd4828c0fc455060567564016a8343e789222884b1b}
+    image: ${CRUCIBLE_INGESTION_WORKER_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-worker-ingestion:0.8.0@sha256:c655048fe35ca3a100925680f1b12f5248be309a030516247c89fe916c089dbd}
     <<: *hardening
-    # Downloads go to /tmp/work in the container, on disk, so the root filesystem stays writable.
+    read_only: true
+    tmpfs: [/tmp]
     networks: [messaging, storage, crucible]
     environment:
       CRUCIBLE_API_URL: http://api:8000
@@ -105,6 +106,10 @@ services:
       S3_REGION: ${CRUCIBLE_S3_REGION:-us-east-1}
       S3_ACCESS_KEY_ID_FILE: /run/secrets/INGESTION_WORKER_S3_ACCESS_KEY_ID
       S3_SECRET_ACCESS_KEY_FILE: /run/secrets/INGESTION_WORKER_S3_SECRET_ACCESS_KEY
+      # Files are downloaded here while they are read: on disk, not in memory.
+      WORK_DIR: /work
+    volumes:
+      - ingestion-work:/work
     secrets:
       - INGESTION_WORKER_API_KEY
       - RABBITMQ_WORKER_PASSWORD
@@ -166,5 +171,6 @@ networks:
     internal: true
 
 volumes:
+  ingestion-work:
   rabbitmq-data:
   rabbitmq-topology:

@@ -178,6 +178,8 @@ jobs:
           done
           test "$(docker compose exec -T rabbitmq id -u)" = 100
           test "$(docker compose exec -T ingestion-worker id -u)" = 10001
+          if docker compose exec -T ingestion-worker touch /app/written-at-run-time; then echo 'the worker can write to its own code'; exit 1; fi
+          docker compose exec -T ingestion-worker touch /work/scratch
       - name: Removing ingestion leaves the API working
         run: |
           sed -i '/^COMPOSE_FILE=/d' .env
