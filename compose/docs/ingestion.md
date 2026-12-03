@@ -66,7 +66,7 @@ In `.env`:
 |---|---|---|
 | `CRUCIBLE_INGESTION_TIMEOUT_MINUTES` | `240` | How long one file may take. RabbitMQ then closes the worker's connection and offers the request again |
 | `CRUCIBLE_INGESTION_WORKER_IMAGE` | the tested release | The worker image, for example one built with additional ingestors |
-| `CRUCIBLE_INGESTION_DEPLOYMENT` | `crucible-ingestion-worker` | The name the worker registers its ingestors under; unique among the workers of this API |
+| `CRUCIBLE_INGESTION_DEPLOYMENT` | `crucible-worker-ingestion` | The name the worker registers its ingestors under; unique among the workers of this API |
 
 ## Failed requests
 
@@ -90,7 +90,7 @@ docker compose exec rabbitmq rabbitmqctl enable_feature_flag all
 
 1. In `.env`, remove `compose.ingestion.yaml` from `COMPOSE_FILE`.
 2. Run `docker compose up -d --wait --remove-orphans`; the API then refuses new ingestion requests.
-3. Remove the worker's registration: `docker compose exec api python -m app.cli workers forget crucible-ingestion-worker --commit` (or the name in `CRUCIBLE_INGESTION_DEPLOYMENT`). Requests still waiting fail.
+3. Remove the worker's registration: `docker compose exec api python -m app.cli workers forget crucible-worker-ingestion --commit` (or the name in `CRUCIBLE_INGESTION_DEPLOYMENT`). Requests still waiting fail.
 4. Delete the queue's data with `docker volume rm crucible_rabbitmq-data crucible_rabbitmq-topology crucible_ingestion-work`.
 
 Requests still waiting in the queue are not processed.

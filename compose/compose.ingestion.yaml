@@ -109,7 +109,7 @@ services:
       # Files are downloaded here while they are read: on disk, not in memory.
       WORK_DIR: /work
       # The API keeps listing the ingestors a deployment declares while its worker is stopped.
-      WORKER_DEPLOYMENT: ${CRUCIBLE_INGESTION_DEPLOYMENT:-${COMPOSE_PROJECT_NAME}-ingestion-worker}
+      WORKER_DEPLOYMENT: ${CRUCIBLE_INGESTION_DEPLOYMENT:-crucible-worker-ingestion}
     volumes:
       - ingestion-work:/work
     secrets:
@@ -146,7 +146,7 @@ services:
         {"identities": [
           {"name": "crucible", "credentials": [{"accessKey": "$$AWS_ACCESS_KEY_ID", "secretKey": "$$AWS_SECRET_ACCESS_KEY"}],
            "actions": ["Admin", "Read", "Write", "List", "Tagging"]},
-          {"name": "crucible-ingestion-worker",
+          {"name": "crucible-worker-ingestion",
            "credentials": [{"accessKey": "$$(secret INGESTION_WORKER_S3_ACCESS_KEY_ID)", "secretKey": "$$(secret INGESTION_WORKER_S3_SECRET_ACCESS_KEY)"}],
            "actions": ["Read:$$bucket", "List:$$bucket"]}]}
         EOF
