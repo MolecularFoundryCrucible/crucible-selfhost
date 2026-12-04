@@ -87,7 +87,7 @@ services:
 
   # Takes every size of file from one queue, one at a time.
   ingestion-worker:
-    image: ${CRUCIBLE_INGESTION_WORKER_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-worker-ingestion:0.8.0@sha256:c655048fe35ca3a100925680f1b12f5248be309a030516247c89fe916c089dbd}
+    image: ${CRUCIBLE_INGESTION_WORKER_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-worker-ingestion:0.8.1@sha256:d74b2f42fd87f57c3e7f12d62b630b54c378dc3bf6c6aa70308e3ab2ff1b8588}
     <<: *hardening
     read_only: true
     tmpfs: [/tmp]
