@@ -12,7 +12,7 @@ Passwords suit small deployments. An administrator creates each user (`POST /use
 docker compose run --rm api python -m app.cli admin password-link USER
 ```
 
-`POST /users/{user_ref}/password-link` does the same through the API. Passwords require at least 15 characters; repeated guessing is slowed and then locked per account.
+`POST /users/{user_ref}/password-link` does the same through the API. Passwords require at least 8 characters and are checked against a list of common passwords; repeated guessing is slowed and then locked per account.
 
 | Task | How |
 |---|---|
