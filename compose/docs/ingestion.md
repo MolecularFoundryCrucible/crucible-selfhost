@@ -12,7 +12,7 @@ Ingestion reads an uploaded file and records what it finds on the file's dataset
 
 | | |
 |---|---|
-| Worker | `crucible-worker-ingestion` 0.8.0, with crucible-ingestion 0.3.7 |
+| Worker | `crucible-worker-ingestion` 0.8.4, with crucible-ingestion 0.3.12 |
 | Message queue | RabbitMQ 4.4 |
 | Memory | About 300 MB more, plus what the largest files need while they are read |
 
