@@ -253,6 +253,8 @@ jobs:
           unset CRUCIBLE_API_IMAGE
           docker compose up -d --wait
           docker compose exec -T api python -m app.cli storage check
+          docker compose exec -T api python -m app.cli db orphans
+          docker compose exec -T api python -m app.cli db orphans --commit
           CRUCIBLE_API_KEY=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['api_key'])" "$RUNNER_TEMP/admin.json")
           export CRUCIBLE_API_KEY
           python3 ../scripts/smoke.py
