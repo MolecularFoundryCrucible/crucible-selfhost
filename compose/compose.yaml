@@ -4,7 +4,7 @@
 name: crucible
 
 x-api: &api
-  image: ${CRUCIBLE_API_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-api:4.3.1@sha256:6ff2035991efc3c212bfe7b63964b29e06b89a67dae4c7c3b7e0f6b7f9fdad8a}
+  image: ${CRUCIBLE_API_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-api:4.3.2@sha256:ef8266fccb8d34beb36777067d218c5f06cc990ab5a5fd37af5376aba32090de}
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   read_only: true
