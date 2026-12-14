@@ -219,13 +219,14 @@ def sign_in_with_a_password(base: str, key: str, link: str) -> str:
                                     "code_challenge": challenge, "code_challenge_method": "S256"})
     status, _, headers = visit("GET", f"{base}/oauth/authorize?{query}")
     form_url = headers.get("location", "")
-    expect("sign in: the API sends the browser to its password form", status == 302 and "/oauth/password?" in form_url, (status, form_url.split("?")[0]))
+    form_path = form_url.split("?")[0]
+    expect("sign in: the API sends the browser to its password form", status == 302 and form_path.endswith(("/oauth/password", "/oauth/sign-in")), (status, form_path))
     status, page, _ = visit("GET", form_url)
     expect("sign in: the password form", status == 200 and 'name="password"' in page, status)
     form_state = urllib.parse.parse_qs(urllib.parse.urlsplit(form_url).query)["state"][0]
-    status, _, _ = visit("POST", f"{base}/oauth/password", {"username": username, "password": "not the password", "state": form_state})
+    status, _, _ = visit("POST", form_path, {"username": username, "password": "not the password", "state": form_state})
     expect("sign in: a wrong password is refused", status == 401, status)
-    status, page, _ = visit("POST", f"{base}/oauth/password", {"username": username, "password": password, "state": form_state})
+    status, page, _ = visit("POST", form_path, {"username": username, "password": password, "state": form_state})
     allow = re.search(r'class="button primary" href="([^"]+)"', page)
     expect("sign in: the program is named for confirmation", status == 200 and allow and "nano-crucible" in page, status)
     answer = urllib.parse.parse_qs(urllib.parse.urlsplit(html.unescape(allow.group(1))).query)
