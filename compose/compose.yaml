@@ -4,7 +4,7 @@
 name: crucible
 
 x-api: &api
-  image: ${CRUCIBLE_API_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-api:4.3.2@sha256:ef8266fccb8d34beb36777067d218c5f06cc990ab5a5fd37af5376aba32090de}
+  image: ${CRUCIBLE_API_IMAGE:-ghcr.io/molecularfoundrycrucible/crucible-api:4.4.0@sha256:08886a75d3504ae9468ad0b1dfa2868a74bde6806d084232beca841d1e09dbcb}
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
   read_only: true
@@ -23,10 +23,6 @@ x-api: &api
     CRUCIBLE_AUTH_PASSWORD_REGISTRATION: ${CRUCIBLE_AUTH_PASSWORD_REGISTRATION:-closed}
     CRUCIBLE_AUTH_MAX_PENDING_ACCOUNTS: ${CRUCIBLE_AUTH_MAX_PENDING_ACCOUNTS:-100}
     CRUCIBLE_AUTH_PEPPER_ID: ${CRUCIBLE_AUTH_PEPPER_ID:-one}
-    # Users are found through their linked identities, which also lets them add a sign-in method.
-    # Only an installation upgraded from 3.x whose users sign in with ORCID sets this to false
-    # until it has run the identity backfill (the crucible-api upgrade guide for 3.3.1 to 4.0.0).
-    CRUCIBLE_AUTH_IDENTITY_LOOKUP: ${CRUCIBLE_AUTH_IDENTITY_LOOKUP:-true}
     # Client applications allowed to sign users in. The nano-crucible command line needs no
     # secret; compose.hub.yaml adds the Hub.
     CRUCIBLE_AUTH_CLIENTS: >-
