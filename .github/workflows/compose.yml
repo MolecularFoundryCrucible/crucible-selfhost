@@ -64,7 +64,7 @@ jobs:
           from app.config import get_settings
           listed = get_settings().auth.providers
           assert [provider.key for provider in listed] == ['orcid', 'lab'], listed
-          assert listed[0].is_orcid and not any(provider.legacy_callback for provider in listed)"
+          assert listed[0].is_orcid and listed[1].logo_uri == 'https://login.mylab.org/logo.svg', listed"
       - name: Sign-in cleanup runs and its service stays up
         run: |
           docker compose exec -T api python -m app.cli auth cleanup --dry-run
