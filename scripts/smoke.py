@@ -220,7 +220,7 @@ def sign_in_with_a_password(base: str, key: str, link: str) -> str:
     status, _, headers = visit("GET", f"{base}/oauth/authorize?{query}")
     form_url = headers.get("location", "")
     form_path = form_url.split("?")[0]
-    expect("sign in: the API sends the browser to its password form", status == 302 and form_path.endswith(("/oauth/password", "/oauth/sign-in")), (status, form_path))
+    expect("sign in: the API sends the browser to its password form", status == 302 and form_path.endswith("/oauth/sign-in"), (status, form_path))
     status, page, _ = visit("GET", form_url)
     expect("sign in: the password form", status == 200 and 'name="password"' in page, status)
     form_state = urllib.parse.parse_qs(urllib.parse.urlsplit(form_url).query)["state"][0]

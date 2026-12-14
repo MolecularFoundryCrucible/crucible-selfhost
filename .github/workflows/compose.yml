@@ -56,10 +56,8 @@ jobs:
           docker compose exec -T api python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics')"
       - name: Storage check inside the API container
         run: docker compose exec -T api python -m app.cli storage check
-      - name: People are found by their recorded logins, and the upgrade backfill named in the upgrade guide runs
-        run: |
-          docker compose exec -T api python -c "from app.config import get_settings; assert get_settings().auth.identity_lookup"
-          docker compose run --rm -T api python -m app.cli identity backfill --issuer https://orcid.org
+      - name: The upgrade backfill named in the upgrade guide runs
+        run: docker compose run --rm -T api python -m app.cli identity backfill --issuer https://orcid.org
       - name: The provider list example is accepted
         run: |
           docker compose run --rm -T -e CRUCIBLE_AUTH_PROVIDERS="$(cat auth-providers.example.json)" api python -c "

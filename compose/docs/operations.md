@@ -105,6 +105,17 @@ docker compose exec -T db createdb --username postgres --owner crucible crucible
 age --decrypt --identity ~/crucible-backup-key.txt ~/crucible-backups/before-upgrade.dump.age | docker compose exec -T db pg_restore --username postgres --dbname crucible --exit-on-error
 ```
 
+### Upgrading to API 4.4.0
+
+API 4.4.0 and the Hub release that matches it are upgraded together ([Hub](hub.md)), because 4.4.0 changes how a person adds a sign-in method. Its migrations drop columns that earlier releases read. An installation that set `CRUCIBLE_AUTH_IDENTITY_LOOKUP=false` in `.env` first records its users' ORCID logins, before `git pull`, while the earlier API still runs:
+
+```bash
+docker compose exec api python -m app.cli identity backfill --issuer https://orcid.org
+docker compose exec api python -m app.cli identity backfill --issuer https://orcid.org --commit
+```
+
+The first command only reports. After upgrading, remove `CRUCIBLE_AUTH_IDENTITY_LOOKUP` from `.env`; 4.4.0 ignores it. Background: crucible-api's [Upgrading from 4.3.2 to 4.4.0](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.4.0/docs/upgrading/4.3-to-4.4.md).
+
 ### The API at /api/v4
 
 The bundle serves the API at `/api/v4`; earlier versions served it at `/api/v3`, which now answers 308 to the same path under `/api/v4`, so existing clients keep working. An installation set up at `/api/v3` needs three changes after upgrading:
