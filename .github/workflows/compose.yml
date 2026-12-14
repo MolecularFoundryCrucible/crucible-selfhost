@@ -278,7 +278,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: MolecularFoundryCrucible/crucible-hub
-          ref: 5b4b9896552162b243248caa52731910614e8c47 # v1.9.1
+          ref: 56e1576fd5b4f7194fc5308b3c0f436628e7c307 # v1.10.2
           path: hub
           persist-credentials: false
       - name: Start the API with Hub sign-in, over HTTPS with Caddy's local CA
@@ -318,10 +318,10 @@ jobs:
           chmod 444 secrets/hub_*
           cp example.env .env
           sed -i "s#^HUB_PUBLIC_ORIGIN=.*#HUB_PUBLIC_ORIGIN=$SITE#; s#^HUB_AUTH_PUBLIC_API_URL=.*#HUB_AUTH_PUBLIC_API_URL=$SITE/api/v4#" .env
-          echo "HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.9.1@sha256:635bb89d14c748ba6302f51066e13752ac72b1fb5adf9a8dcbcc2afb096b2f44" >> .env
+          echo "HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.10.2@sha256:0b35cc4f7711699c8c6eea7f24d2dbd30f6f7c4cac7edb3e8871ba1831f1ba17" >> .env
           docker compose pull hub hub-setup
           docker compose up -d --wait
-          test "$(docker inspect "$(docker compose ps -q hub)" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "1.9.1"
+          test "$(docker inspect "$(docker compose ps -q hub)" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "1.10.2"
       - name: The Hub answers through the front door, and sign-in through the API offers ORCID and a password
         run: |
           curl -fsS --cacert "$CA" "$SITE/hub/health" | grep -q '"sessions":"ok"'

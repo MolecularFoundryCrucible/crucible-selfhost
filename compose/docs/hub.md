@@ -4,13 +4,13 @@ Part of the [Docker Compose installation guide](../README.md).
 
 The Crucible Hub is the web interface. It is optional: without it, the API, API keys and the Python client work unchanged. Users sign in to it through the API, with any of the configured [sign-in methods](sign_in.md).
 
-The Hub is a separate Compose project, from the [crucible-hub repository](https://github.com/MolecularFoundryCrucible/crucible-hub/tree/v1.9.1/deploy/compose), with its own small database for sign-in sessions. It runs on the same host or on a separate one; in both cases the bundle's Caddy serves it at `/hub/`, so users access a single address.
+The Hub is a separate Compose project, from the [crucible-hub repository](https://github.com/MolecularFoundryCrucible/crucible-hub/tree/v1.10.2/deploy/compose), with its own small database for sign-in sessions. It runs on the same host or on a separate one; in both cases the bundle's Caddy serves it at `/hub/`, so users access a single address.
 
 | | |
 |---|---|
-| Release | `v1.9.1`, the release that matches this API version |
-| Image | `ghcr.io/molecularfoundrycrucible/crucible-hub:1.9.1` (amd64 and arm64), prebuilt |
-| Requires | API 4.3.0 or later |
+| Release | `v1.10.2`, the release that matches this API version |
+| Image | `ghcr.io/molecularfoundrycrucible/crucible-hub:1.10.2` (amd64 and arm64), prebuilt |
+| Requires | API 4.4.0 or later |
 
 ## Prerequisites
 
@@ -46,7 +46,7 @@ Then run `docker compose up -d --wait`. `compose.hub.yaml` adds the Hub to the c
 Clone the Hub next to this repository and create its secrets. The first one is the secret created in step 1:
 
 ```bash
-git clone --branch v1.9.1 https://github.com/MolecularFoundryCrucible/crucible-hub.git
+git clone --branch v1.10.2 https://github.com/MolecularFoundryCrucible/crucible-hub.git
 cd crucible-hub/deploy/compose
 mkdir -p secrets && chmod 700 secrets
 cp /path/to/crucible-selfhost/compose/secrets/HUB_AUTH_CLIENT_SECRET secrets/hub_auth_client_secret
@@ -60,7 +60,7 @@ cp example.env .env
 In the Hub's `.env`, set:
 
 ```bash
-HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.9.1
+HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.10.2
 HUB_PUBLIC_ORIGIN=https://crucible.mylab.org
 HUB_AUTH_PUBLIC_API_URL=https://crucible.mylab.org/api/v4
 # Single-host evaluation with the bundle's defaults:
@@ -91,6 +91,19 @@ Each Hub secret must be provided in exactly one way (a file in `secrets/`, a `NA
 4. In the bundle's `.env` on the API host, set `CRUCIBLE_HUB_UPSTREAM=<that address>:3000` (an address and port, without `http://`) and run `docker compose up -d --wait`.
 
 Warning: Caddy connects to the Hub over plain HTTP, and that connection carries sign-in cookies, so it must be encrypted. Place both hosts on a WireGuard or Tailscale network, use the Hub's address on that network, and allow only the API host to reach the Hub's port. A shared LAN alone is not sufficient. [Internal traffic](network.md#internal-traffic) describes what travels between the services.
+
+## Upgrading the Hub
+
+Upgrade the bundle first ([Upgrading](operations.md#upgrading)), then, in the Hub's directory, check out the release in the table above, set `HUB_IMAGE` in the Hub's `.env` to its image, and restart it:
+
+```bash
+git fetch --tags
+git checkout v1.10.2
+docker compose pull hub hub-setup
+docker compose up -d --wait
+```
+
+Hub 1.10.2 and API 4.4.0 work only with each other: upgrade both in the same maintenance window.
 
 ## Removing the Hub
 
