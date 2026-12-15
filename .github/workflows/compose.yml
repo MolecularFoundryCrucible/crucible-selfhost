@@ -233,12 +233,12 @@ jobs:
           export CRUCIBLE_API_KEY
           python3 ../scripts/smoke.py
           docker compose down
-      - name: The current API refuses an upgrade straight from 4.0 before changing the database
+      - name: The current API refuses a database older than 4.4.0 before changing it
         run: |
           cp -a ../old/compose/secrets ../old/compose/.env .
-          if docker compose up -d --wait; then echo "the migrations accepted files without a store"; exit 1; fi
-          docker compose logs --no-color migrate | grep "Rows without a store"
-      - name: Record the store with API 4.1.1 and upgrade, as in the upgrade guide
+          if docker compose up -d --wait; then echo "the migrations accepted a database from 4.0"; exit 1; fi
+          docker compose logs --no-color migrate | grep "upgrade it with release 4.4.0 first"
+      - name: Record the store with API 4.1.1 and upgrade through 4.4.0, as in the upgrade guide
         env:
           CRUCIBLE_API_URL: http://localhost:8080/api/v4
         run: |
@@ -248,14 +248,28 @@ jobs:
           docker compose exec -T api python -m app.cli files assign-store --store local
           docker compose exec -T api python -m app.cli files assign-store --store local --commit
           docker compose exec -T api python -m app.cli storage stores
+          export CRUCIBLE_API_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-api:4.4.0@sha256:08886a75d3504ae9468ad0b1dfa2868a74bde6806d084232beca841d1e09dbcb
+          docker compose up -d --wait
+          docker compose exec -T api python -m app.cli db orphans
+          docker compose exec -T api python -m app.cli db orphans --commit
           unset CRUCIBLE_API_IMAGE
           docker compose up -d --wait
           docker compose exec -T api python -m app.cli storage check
-          docker compose exec -T api python -m app.cli db orphans
-          docker compose exec -T api python -m app.cli db orphans --commit
           CRUCIBLE_API_KEY=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['api_key'])" "$RUNNER_TEMP/admin.json")
           export CRUCIBLE_API_KEY
           python3 ../scripts/smoke.py
+      - name: The upgraded database has the same schema as a new installation
+        run: |
+          set -o pipefail
+          docker compose exec -T db createdb --username postgres --owner crucible crucible_fresh
+          docker compose exec -T db psql --username postgres --dbname crucible_fresh -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION vector' -c 'CREATE EXTENSION pg_trgm'
+          docker compose run --rm -T -e DB_DATABASE=crucible_fresh migrate
+          for db in crucible crucible_fresh; do
+            docker compose exec -T db pg_dump --username postgres --dbname "$db" --schema-only --no-owner --no-privileges \
+              | grep -v -E '^\\(un)?restrict ' > "$RUNNER_TEMP/$db.sql"
+          done
+          grep -q 'CREATE TABLE public.dataset ' "$RUNNER_TEMP/crucible.sql"
+          diff -u "$RUNNER_TEMP/crucible_fresh.sql" "$RUNNER_TEMP/crucible.sql"
       - name: Service logs
         if: failure()
         run: docker compose logs --no-color

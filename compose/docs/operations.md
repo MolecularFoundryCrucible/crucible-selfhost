@@ -77,7 +77,7 @@ docker compose up -d --wait
 
 The `migrate` step applies pending database migrations before the new API starts. If a migration fails, the database remains at the last completed migration, the API does not start, and `docker compose logs migrate` reports the cause; fix it and run the same command again, or restore the backup.
 
-After each upgrade, compare `.env` with `.env.example` for new settings. Each API release lists what an operator must do under Upgrade notes in crucible-api's [CHANGELOG.md](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/CHANGELOG.md). After upgrading to API 4.3.1, run `docker compose exec api python -m app.cli db orphans`, which lists ingestion requests whose dataset or file was deleted, then the same command with `--commit`, which deletes them and validates the foreign keys that 4.3.1 adds. An installation that last ran API 4.0 records the store on its files first ([below](#recording-the-store-on-existing-files)). An installation created before 4.0.0 requires additional steps: see [Upgrading from 3.3.1 to 4.0.0](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/docs/upgrading/3.3-to-4.0.md#docker-compose).
+After each upgrade, compare `.env` with `.env.example` for new settings. Each API release lists what an operator must do under Upgrade notes in crucible-api's [CHANGELOG.md](https://github.com/MolecularFoundryCrucible/crucible-api/blob/main/CHANGELOG.md). After upgrading to API 4.3.1, run `docker compose exec api python -m app.cli db orphans`, which lists ingestion requests whose dataset or file was deleted, then the same command with `--commit`, which deletes them and validates the foreign keys that 4.3.1 adds. An installation on an API older than 4.4.0 upgrades through 4.4.0 first ([below](#upgrading-from-an-api-older-than-440)), and one that last ran API 4.0 records the store on its files before that ([below](#recording-the-store-on-existing-files)). An installation created before 4.0.0 requires additional steps: see [Upgrading from 3.3.1 to 4.0.0](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.4.1/docs/upgrading/3.3-to-4.0.md#docker-compose).
 
 ### Recording the store on existing files
 
@@ -89,12 +89,9 @@ docker compose up -d --wait
 docker compose exec api python -m app.cli files assign-store --store local
 docker compose exec api python -m app.cli files assign-store --store local --commit
 docker compose exec api python -m app.cli storage stores
-unset CRUCIBLE_API_IMAGE
-docker compose pull
-docker compose up -d --wait
 ```
 
-The first `assign-store` counts the files without a store, the second records `local` on them, and `storage stores` then lists every file under `local` and exits 0; the last two commands move on to the current release. An installation on Google Cloud Storage first moves its settings from `CRUCIBLE_STORAGE_BACKEND=gcs` to `compose.override.yaml` ([File storage](storage.md#google-cloud-storage)). Background: crucible-api's [Moving from the single-store settings](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.1.1/docs/uploads.md#moving-from-the-single-store-settings).
+The first `assign-store` counts the files without a store, the second records `local` on them, and `storage stores` then lists every file under `local` and exits 0. Then continue through API 4.4.0 ([below](#upgrading-from-an-api-older-than-440)). An installation on Google Cloud Storage first moves its settings from `CRUCIBLE_STORAGE_BACKEND=gcs` to `compose.override.yaml` ([File storage](storage.md#google-cloud-storage)). Background: crucible-api's [Moving from the single-store settings](https://github.com/MolecularFoundryCrucible/crucible-api/blob/v4.1.1/docs/uploads.md#moving-from-the-single-store-settings).
 
 An installation that skipped this step with API 4.2.0 stopped after a migration that API 4.1.1 does not know, so 4.1.1 no longer starts on that database. Restore the backup taken before that upgrade into a new database (the stored files are unchanged), then run the commands above:
 
@@ -104,6 +101,20 @@ docker compose exec -T db dropdb --username postgres --force crucible
 docker compose exec -T db createdb --username postgres --owner crucible crucible
 age --decrypt --identity ~/crucible-backup-key.txt ~/crucible-backups/before-upgrade.dump.age | docker compose exec -T db pg_restore --username postgres --dbname crucible --exit-on-error
 ```
+
+### Upgrading from an API older than 4.4.0
+
+API 4.4.1 and later migrate only databases that API 4.4.0 has migrated; an older one stops in `migrate` with `upgrade it with release 4.4.0 first`, before changing the database. After `git pull`, instead of `docker compose up -d --wait`, run 4.4.0 once, then the current release:
+
+```bash
+export CRUCIBLE_API_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-api:4.4.0@sha256:08886a75d3504ae9468ad0b1dfa2868a74bde6806d084232beca841d1e09dbcb
+docker compose pull
+docker compose up -d --wait
+unset CRUCIBLE_API_IMAGE
+docker compose up -d --wait
+```
+
+Follow [Upgrading to API 4.4.0](#upgrading-to-api-440) for what to do before and after it, and upgrade the Hub in the same window.
 
 ### Upgrading to API 4.4.0
 
