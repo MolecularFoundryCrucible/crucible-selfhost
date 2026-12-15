@@ -14,8 +14,7 @@ services:
           "client_id": "${ORCID_CLIENT_ID:?Set ORCID_CLIENT_ID from your ORCID application}",
           "scopes": "openid",
           "token_endpoint_auth_method": "client_secret_post",
-          "registration": "${ORCID_REGISTRATION:-open}",
-          "legacy_callback": false}]
+          "registration": "${ORCID_REGISTRATION:-open}"}]
     secrets:
       - OIDC_ORCID_CLIENT_SECRET
 
