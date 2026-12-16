@@ -1,0 +1,11 @@
+# The ingestion worker's relay (compose.ingestion.yaml), on the worker's loopback address.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+http://:{$CRUCIBLE_HTTP_PORT} {
+	bind 127.0.0.1
+	reverse_proxy proxy:80
+}
