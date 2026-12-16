@@ -22,6 +22,7 @@ There are three setups. Set every value from one column in `.env`: a mix leaves 
 ## Choosing the name
 
 - Any name that every client resolves to the server works, including a hostname assigned by the institution; a registered domain is not required.
+- Containers in the stack follow upload and download links too, so the name must also resolve inside them. With `localhost`, the ingestion worker reaches the proxy through its relay ([Ingestion](ingestion.md)).
 - Choose it once and keep it. The Hub, nano-crucible, sign-in and every upload or download link contain it; moving to another server later only requires pointing the name at the new host.
 - The name must point at a fixed address: a static address or a DHCP reservation registered under the name. If a DHCP lease changes, the name, the certificate and every client point at the wrong host.
 - Publish only an IPv4 (`A`) record while `CRUCIBLE_BIND_ADDRESS=0.0.0.0`. Docker then publishes the ports on IPv4 only, and clients that prefer an IPv6 (`AAAA`) record fail to connect.

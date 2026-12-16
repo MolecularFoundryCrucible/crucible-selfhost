@@ -4,10 +4,11 @@ Part of the [Docker Compose installation guide](../README.md).
 
 Ingestion reads an uploaded file and records what it finds on the file's dataset: scientific metadata, keywords, a thumbnail, and for some instruments samples and child datasets. It is optional: without it, uploads and downloads work unchanged and ingestion requests are refused.
 
-`compose.ingestion.yaml` adds three services:
+`compose.ingestion.yaml` adds four services:
 
 - `rabbitmq`: the message queue the API sends ingestion requests to.
 - `ingestion-worker`: the [crucible-worker](https://github.com/MolecularFoundryCrucible/crucible-worker) ingestion image, which takes one request at a time, reads the file directly from the store and writes the results through the API.
+- `ingestion-worker-loopback`: holds the worker's network and passes requests for `localhost` at the HTTP port to the proxy, so the worker can follow upload and download links when the public URL is `localhost` (the default).
 - `publish-pending`: every minute, sends requests that RabbitMQ did not accept when they were made, for example while it was restarting.
 
 | | |
