@@ -264,6 +264,8 @@ jobs:
           docker compose exec -T api python -m app.cli db orphans --commit
           unset CRUCIBLE_API_IMAGE
           docker compose up -d --wait
+          docker compose exec -T api python -m app.cli datasets sizes
+          docker compose exec -T api python -m app.cli datasets sizes --commit
           docker compose exec -T api python -m app.cli storage check
           CRUCIBLE_API_KEY=$(python3 -c "import json, sys; print(json.load(open(sys.argv[1]))['api_key'])" "$RUNNER_TEMP/admin.json")
           export CRUCIBLE_API_KEY
@@ -302,7 +304,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: MolecularFoundryCrucible/crucible-hub
-          ref: 56e1576fd5b4f7194fc5308b3c0f436628e7c307 # v1.10.2
+          ref: f2bdd02eef942b84e4f461c59b40125c696bcba4 # v1.10.4
           path: hub
           persist-credentials: false
       - name: Start the API with Hub sign-in, over HTTPS with Caddy's local CA
@@ -342,10 +344,10 @@ jobs:
           chmod 444 secrets/hub_*
           cp example.env .env
           sed -i "s#^HUB_PUBLIC_ORIGIN=.*#HUB_PUBLIC_ORIGIN=$SITE#; s#^HUB_AUTH_PUBLIC_API_URL=.*#HUB_AUTH_PUBLIC_API_URL=$SITE/api/v4#" .env
-          echo "HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.10.2@sha256:0b35cc4f7711699c8c6eea7f24d2dbd30f6f7c4cac7edb3e8871ba1831f1ba17" >> .env
+          echo "HUB_IMAGE=ghcr.io/molecularfoundrycrucible/crucible-hub:1.10.4@sha256:62d264e5d0e5b5b3699eed15142901294dbc5f24dafa45917265caea4f18a36a" >> .env
           docker compose pull hub hub-setup
           docker compose up -d --wait
-          test "$(docker inspect "$(docker compose ps -q hub)" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "1.10.2"
+          test "$(docker inspect "$(docker compose ps -q hub)" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "1.10.4"
       - name: The Hub answers through the front door, and sign-in through the API offers ORCID and a password
         run: |
           curl -fsS --cacert "$CA" "$SITE/hub/health" | grep -q '"sessions":"ok"'
@@ -423,7 +425,7 @@ jobs:
           docker compose up -d --wait
           test "$(curl -sS --cacert "$CA" -o /dev/null -w '%{http_code}' "$SITE/hub/")" = 404
           curl -fsS --cacert "$CA" "$SITE/api/v4/health/ready" | grep -q '"schema_state":"current"'
-          docker compose exec -T api python -c "from app.config import get_settings; assert not get_settings().hub.enabled"
+          docker compose exec -T api python -c "from app.config import get_settings; assert [c.key for c in get_settings().auth.clients] == ['nanocrucible']"
       - name: Service logs
         if: failure()
         run: |
