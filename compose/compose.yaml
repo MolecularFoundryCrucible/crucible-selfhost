@@ -196,7 +196,7 @@ services:
   # One-off: `docker compose run --rm files-backup backup` copies every bucket to the backup folder,
   # `restore` copies it back (docs/operations.md, "Backups"). Works with the bundled or an external store.
   files-backup:
-    image: rclone/rclone:1.76.0
+    image: rclone/rclone:1.76.1
     profiles: [backup]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
